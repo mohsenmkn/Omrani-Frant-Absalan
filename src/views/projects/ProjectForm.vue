@@ -1,11 +1,10 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { projectService } from '@/services/projectService'
-import api from '@/api/axios'
 
 const props = defineProps({
   visible: Boolean,
-  projectId: { type: Number, default: null },
+  projectId: { type: [Number, String], default: null },
 })
 
 const emit = defineEmits(['update:visible', 'saved'])
@@ -29,6 +28,8 @@ const loading = ref(false)
 const companies = ref([])
 const managers = ref([])
 const errors = ref({})
+const optionsError = ref('')
+const formError = ref('')
 
 const typeOptions = [
   { label: 'مسکونی', value: 'residential' },
@@ -45,24 +46,75 @@ const statusOptions = [
 ]
 
 async function loadDropdowns() {
-  const { data } = await projectService.formOptions()
-  companies.value = data.companies || []
-  managers.value = data.managers || []
-  return data
+  const response = await projectService.formOptions()
+  const payload = response.data?.data ?? response.data ?? {}
+  companies.value = (payload.companies || []).map(item => ({
+    id: Number(item.id),
+    name: item.name ?? item.label ?? '',
+  })).filter(item => item.name)
+  managers.value = (payload.managers || []).map(item => {
+    const user = item.user ?? item
+    return {
+      id: Number(user.id ?? item.id),
+      name: user.name ?? user.full_name ?? item.name ?? '',
+    }
+  }).filter(item => item.name)
+  return payload
 }
 
-watch(() => props.visible, async (val) => {
-  errors.value = {}
-  if (!val) return
-  const options = await loadDropdowns()
+function toDateInputValue(value) {
+  if (!value) return null
+  // The Persian date picker expects its model in the configured `format`,
+  // which is Gregorian here. Keep the API's YYYY-MM-DD value as a string so
+  // the browser timezone cannot shift the calendar day.
+  const match = String(value).match(/^(\d{4}-\d{2}-\d{2})/)
+  return match ? match[1] : null
+}
 
-  if (props.projectId) {
-    const { data } = await projectService.get(props.projectId)
-    const p = data.data
-    form.value = {
-      ...p,
-      start_date: p.start_date ? new Date(p.start_date) : null,
-      end_date: p.end_date ? new Date(p.end_date) : null,
+let loadRequestId = 0
+watch(() => [props.visible, props.projectId], async ([visible, projectId]) => {
+  const requestId = ++loadRequestId
+  errors.value = {}
+  optionsError.value = ''
+  formError.value = ''
+  if (!visible) return
+  loading.value = true
+
+  let options
+  try {
+    options = await loadDropdowns()
+  } catch (error) {
+    console.error('Project form options request failed:', error)
+    optionsError.value = error.response?.data?.message || 'دریافت فهرست شرکت‌ها و کاربران ممکن نشد.'
+    loading.value = false
+    return
+  }
+
+  if (requestId !== loadRequestId || !props.visible) return
+
+  if (projectId !== null && projectId !== undefined && projectId !== '') {
+    try {
+      const response = await projectService.get(projectId)
+      if (requestId !== loadRequestId || !props.visible) return
+      const body = response.data
+      const p = body?.data?.data ?? body?.data ?? body?.project ?? body
+      if (!p || typeof p !== 'object' || !p.id) {
+        throw new Error('Project details response did not contain a project record.')
+      }
+      form.value = {
+        ...defaultForm(),
+        ...p,
+        company_id: p.company_id == null ? null : Number(p.company_id),
+        manager_id: p.manager_id == null ? null : Number(p.manager_id),
+        total_budget: p.total_budget === null || p.total_budget === ''
+          ? null
+          : Number(p.total_budget),
+        start_date: toDateInputValue(p.start_date),
+        end_date: toDateInputValue(p.end_date),
+      }
+    } catch (error) {
+      console.error('Project details request failed:', error)
+      formError.value = error.response?.data?.message || 'اطلاعات پروژه برای ویرایش دریافت نشد.'
     }
   } else {
     form.value = defaultForm()
@@ -70,6 +122,7 @@ watch(() => props.visible, async (val) => {
     form.value.company_id = preferredCompany?.id ?? null
     form.value.code = options.suggested_code || ''
   }
+  if (requestId === loadRequestId) loading.value = false
 })
 
 async function submit() {
@@ -78,12 +131,11 @@ async function submit() {
   try {
     const payload = {
       ...form.value,
-      start_date: form.value.start_date
-          ? new Date(form.value.start_date).toISOString().split('T')[0]
-          : null,
-      end_date: form.value.end_date
-          ? new Date(form.value.end_date).toISOString().split('T')[0]
-          : null,
+      total_budget: form.value.total_budget === null || form.value.total_budget === ''
+        ? null
+        : Number(form.value.total_budget),
+      start_date: form.value.start_date || null,
+      end_date: form.value.end_date || null,
     }
 
     if (props.projectId) {
@@ -113,6 +165,7 @@ async function submit() {
       modal
       dir="rtl"
   >
+    <div v-if="optionsError || formError" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ optionsError || formError }}</div>
     <div class="grid grid-cols-2 gap-4">
 
       <div class="flex flex-col gap-1">
@@ -151,7 +204,7 @@ async function submit() {
       <div class="flex flex-col gap-1">
         <label>نام پروژه <span class="text-red-500">*</span></label>
         <InputText v-model="form.name" />
-        <small v-if="errors.type" class="text-red-500">
+        <small v-if="errors.name" class="text-red-500">
           {{ errors.name[0] }}
         </small>
       </div>
@@ -182,12 +235,22 @@ async function submit() {
 
       <div class="flex flex-col gap-1">
         <label>تاریخ شروع</label>
-        <DatePicker v-model="form.start_date" date-format="yy/mm/dd" show-icon />
+        <DatePicker
+            v-model="form.start_date"
+            format="YYYY-MM-DD"
+            display-format="jYYYY/jMM/jDD"
+            show-icon
+        />
       </div>
 
       <div class="flex flex-col gap-1">
         <label>تاریخ پایان</label>
-        <DatePicker v-model="form.end_date" date-format="yy/mm/dd" show-icon />
+        <DatePicker
+            v-model="form.end_date"
+            format="YYYY-MM-DD"
+            display-format="jYYYY/jMM/jDD"
+            show-icon
+        />
       </div>
 
       <div class="flex flex-col gap-1">
@@ -195,9 +258,12 @@ async function submit() {
         <InputNumber
             v-model="form.total_budget"
             :min="0"
+            :min-fraction-digits="0"
             :max-fraction-digits="2"
-            locale="fa-IR"
+            :use-grouping="true"
+            locale="en-US"
             mode="decimal"
+            inputmode="decimal"
         />
       </div>
 
@@ -222,6 +288,7 @@ async function submit() {
       <Button
           :label="projectId ? 'ذخیره تغییرات' : 'ثبت پروژه'"
           :loading="loading"
+          :disabled="loading || Boolean(formError)"
           @click="submit"
       />
     </template>

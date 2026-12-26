@@ -159,7 +159,10 @@ const statusLabels = {
 }
 
 const typeLabels = {
-  construction: 'ساخت و ساز',
+  residential: 'مسکونی',
+  commercial: 'تجاری',
+  industrial: 'صنعتی',
+  construction: 'ساخت‌وساز',
   maintenance: 'نگهداری',
   development: 'توسعه',
   renovation: 'بازسازی'
@@ -181,12 +184,21 @@ function getStatusSeverity(status) {
 }
 
 function getTypeLabel(type) {
-  return typeLabels[type] ?? type
+  return typeLabels[type] ?? 'نامشخص'
 }
 
 function formatDate(date) {
   if (!date) return '-'
-  return new Date(date).toLocaleDateString('fa-IR')
+  const isoDate = String(date).match(/^(\d{4})-(\d{2})-(\d{2})/)
+  const parsedDate = isoDate
+    ? new Date(Number(isoDate[1]), Number(isoDate[2]) - 1, Number(isoDate[3]))
+    : new Date(date)
+  if (Number.isNaN(parsedDate.getTime())) return '-'
+  return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(parsedDate)
 }
 
 function formatMoney(value) {

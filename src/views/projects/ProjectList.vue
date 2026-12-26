@@ -46,7 +46,7 @@
               @click="deleteProject(data.id)"
           />
           <Button
-              v-if="can('projects.view')"
+              v-if="can('projects.read')"
               icon="pi pi-eye"
               text
               rounded
@@ -57,20 +57,12 @@
       </Column>
     </DataTable>
 
-    <Dialog
-        v-model:visible="showDialog"
-        :header="dialogTitle"
-        modal
-        :style="{ width: '50vw' }"
-        :closable="true"
-    >
-      <ProjectForm
-          :visible="showDialog"
-          :project-id="editingId"
-          @update:visible="showDialog = $event"
-          @saved="handleSuccess"
-      />
-    </Dialog>
+    <ProjectForm
+        :visible="showDialog"
+        :project-id="editingId"
+        @update:visible="showDialog = $event"
+        @saved="handleSuccess"
+    />
   </div>
 </template>
 
@@ -97,10 +89,6 @@ const isEditMode = computed(() => editingId.value !== null)
 const can = (permission) => {
   return authStore.permissions?.includes(permission)
 }
-
-const dialogTitle = computed(() => {
-  return isEditMode.value ? 'ویرایش پروژه' : 'پروژه جدید'
-})
 
 const props = defineProps({
   status: {

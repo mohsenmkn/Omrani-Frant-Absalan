@@ -28,7 +28,7 @@
               <span class="auth-status"></span>
               <span class="text-xs text-slate-500">سامانه فعال است</span>
             </div>
-            <h1 class="auth-title">سیستم یکپارچه گهرترابر</h1>
+            <h1 class="auth-title">سامانه کنترل پروژه‌های عمرانی</h1>
             <p class="auth-subtitle">
               برای ورود به حساب کاربری خود، اطلاعات زیر را وارد کنید.
             </p>
@@ -236,7 +236,7 @@
             <span></span>
           </div>
           <p>دسترسی شما به سامانه به‌صورت امن مدیریت می‌شود.</p>
-          <p class="auth-footer-brand">سیستم یکپارچه گهرترابر</p>
+          <p class="auth-footer-brand">سامانه کنترل پروژه‌های عمرانی</p>
         </footer>
       </div>
     </section>
