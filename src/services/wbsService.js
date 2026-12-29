@@ -20,10 +20,26 @@ export const wbsService = {
     update: (id, data) => api.put(`/wbs/${id}`, data),
     delete: (id) => api.delete(`/wbs/${id}`),
     tree: (projectId) => api.get('/wbs/tree', { params: { project_id: projectId } }),
+    projectTasks: (projectId, params = {}) => api.get('/wbs/project-tasks', {
+        params: { project_id: projectId, ...params }
+    }),
 
     // Tasks
     getTasks: (wbsItemId, params) => {
         return api.get(`/wbs/${wbsItemId}/tasks`, { params })
+    },
+
+    getTask: (wbsItemId, taskId) => api.get(`/wbs/${wbsItemId}/tasks/${taskId}`),
+    getTaskContractors: (wbsItemId) => api.get(`/wbs/${wbsItemId}/contractors`),
+    getTaskProgress: (wbsItemId, taskId) => api.get(`/wbs/${wbsItemId}/tasks/${taskId}/progress`),
+    addTaskProgress: (wbsItemId, taskId, payload) => {
+        const formData = new FormData()
+        Object.entries(payload).forEach(([key, value]) => {
+            if (value !== null && value !== undefined && value !== '') formData.append(key, value)
+        })
+        return api.post(`/wbs/${wbsItemId}/tasks/${taskId}/progress`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+        })
     },
 
     createTask: (wbsItemId, data) => {

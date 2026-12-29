@@ -86,6 +86,10 @@
               <WbsTree  :project-id="project.id" />
           </TabPanel>
 
+          <TabPanel v-if="canReadWbs" header="گانت چارت">
+            <ProjectGantt :project-id="project.id" :project="project" />
+          </TabPanel>
+
           <!-- تنخواه -->
           <TabPanel v-if="canReadPettyCash" header="تنخواه">
             <PettyCashTab   :project-id="project.id" />
@@ -123,6 +127,7 @@ import { useToast } from 'primevue/usetoast'
 import {projectService} from '@/services/projectService'
 import BudgetTab from '@/views/projects/BudgetTab.vue'
 import WbsTree from "@/views/projects/WbsTree.vue";
+import ProjectGantt from "@/views/projects/ProjectGantt.vue";
 import PettyCashTab from "@/views/projects/PettyCashTab.vue";
 import DocumentTab from "@/views/Document/DocumentTab.vue";
 import ContractTab from "@/views/Contract/ContractTab.vue";

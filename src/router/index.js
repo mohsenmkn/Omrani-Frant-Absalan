@@ -64,6 +64,12 @@ const router = createRouter({
                     meta: {title:'قراردادها', requiresAuth: true }
                 },
                 {
+                    path: '/contractors',
+                    name: 'contractors.index',
+                    component: () => import('@/views/Contract/ContractorsView.vue'),
+                    meta: { title: 'پیمانکاران', requiresAuth: true, permission: 'contractors.read' },
+                },
+                {
                     path: '/contracts/:id',
                     name: 'contracts.detail',
                     component: () => import('@/views/Contract/ContractDetail.vue'),
@@ -178,24 +184,13 @@ const router = createRouter({
                     },
                 },
 
-                {
-                    path: '/assessment/my-report',
-                    name: 'assessment/my-report',
-                    component: () => import('@/views/Assessment/MyAssessmentReport.vue'),
-                    meta: { title: 'روش‌های رفع خلا', requiresAuth: true, permission: 'assessment.manage' },
-                },
+
                 //Group
                 {
                     path: 'groups',
                     name: 'groups.index',
                     component: GroupsView,
                     meta: { title: 'گروه‌های کاربری', permission: 'groups.read' },
-                },
-                {
-                    path: '/assessment/auto-assign',
-                    name: 'assessment.auto-assign',
-                    component: () => import('@/views/Assessment/AssessmentAutoAssign.vue'),
-                    meta: { title: 'تخصیص خودکار شایستگی', requiresAuth: true, permission: 'assessment.manage' },
                 },
 
 

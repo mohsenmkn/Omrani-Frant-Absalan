@@ -120,6 +120,18 @@
         </template>
       </Column>
 
+      <Column field="contractor" header="پیمانکار مجری">
+        <template #body="{ data }">
+          <span>{{ data.contractor?.name || '—' }}</span>
+        </template>
+      </Column>
+
+      <Column field="target_quantity" header="پیشرفت حجمی">
+        <template #body="{ data }">
+          <span>{{ formatQuantity(data.completed_quantity) }} / {{ formatQuantity(data.target_quantity) }} {{ data.wbs_item?.unit || '' }}</span>
+        </template>
+      </Column>
+
       <Column field="progress_percent" header="پیشرفت" sortable>
         <template #body="{ data }">
           <div class="progress-cell">
@@ -143,7 +155,17 @@
         <template #body="{ data }">
           <div class="action-buttons">
             <Button
-                v-if="data.status !== 'completed'"
+                v-if="canUpdatetasks"
+                icon="pi pi-chart-line"
+                text
+                rounded
+                severity="primary"
+                size="small"
+                @click="openProgressDialog(data)"
+                v-tooltip.top="'ثبت و مشاهده پیشرفت'"
+            />
+            <Button
+                v-if="data.status !== 'completed' && (!data.target_quantity || Number(data.progress_percent) >= 100)"
                 v-show="canUpdatetasks"
                 icon="pi pi-check"
                 text
@@ -189,8 +211,16 @@
     <WbsTaskForm
         v-model:visible="taskFormDialogVisible"
         :wbs-item-id="wbsItem?.id"
+        :wbs-unit="wbsItem?.unit || ''"
         :task-id="editingTaskId"
         @saved="onTaskFormSuccess"
+    />
+
+    <TaskProgressDialog
+        v-model:visible="progressDialogVisible"
+        :task="progressTask"
+        :wbs-item-id="wbsItem?.id"
+        @saved="loadTasks"
     />
 
     <!-- Delete Confirmation -->
@@ -203,6 +233,7 @@ import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import WbsTaskForm from './WbsTaskForm.vue'
+import TaskProgressDialog from './TaskProgressDialog.vue'
 import { wbsService } from '@/services/wbsService'
 import {useAuthStore} from "@/stores/auth.js";
 const authStore = useAuthStore()
@@ -236,6 +267,8 @@ const loading = ref(false)
 const totalRecords = ref(0)
 const taskFormDialogVisible = ref(false)
 const editingTaskId = ref(null)
+const progressDialogVisible = ref(false)
+const progressTask = ref(null)
 
 const filters = reactive({
   status: null,
@@ -329,6 +362,13 @@ const onTaskFormSuccess = () => {
   taskFormDialogVisible.value = false
   loadTasks()
 }
+
+const openProgressDialog = (task) => {
+  progressTask.value = task
+  progressDialogVisible.value = true
+}
+
+const formatQuantity = (value) => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 3 }).format(Number(value) || 0)
 
 const completeTask = async (task) => {
   confirm.require({

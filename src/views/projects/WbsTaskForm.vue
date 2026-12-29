@@ -4,7 +4,7 @@
       v-model:visible="localVisible"
       :header="taskId ? 'ویرایش تسک' : 'تسک جدید'"
       modal
-      :style="{ width: '600px' }"
+      :style="{ width: '700px' }"
       class="wbs-task-form"
   >
 
@@ -53,6 +53,7 @@
               :options="statusOptions"
               option-label="label"
               option-value="value"
+              option-disabled="disabled"
               placeholder="انتخاب وضعیت"
               :invalid="!!errors.status"
               @change="clearFieldError('status')"
@@ -62,7 +63,7 @@
         </div>
       </div>
 
-      <!-- مسئول و پیشرفت -->
+      <!-- مسئول و پیمانکار -->
       <div class="form-row">
         <div class="form-field">
           <label for="assigned_to">مسئول تسک</label>
@@ -83,21 +84,47 @@
         </div>
 
         <div class="form-field">
-          <label for="progress_percent">درصد پیشرفت</label>
-          <div class="progress-input">
-            <InputNumber
-                id="progress_percent"
-                v-model="form.progress_percent"
-                placeholder="0"
-                :min="0"
-                :max="100"
-                :invalid="!!errors.progress_percent"
-                @input="clearFieldError('progress_percent')"
-                class="w-full"
-            />
-            <span class="percent-sign">%</span>
-          </div>
-          <small v-if="errors.progress_percent" class="error-text">{{ errors.progress_percent[0] }}</small>
+          <label for="contractor_id">پیمانکار مجری</label>
+          <Select
+              id="contractor_id"
+              v-model="form.contractor_id"
+              :options="contractors"
+              option-label="name"
+              option-value="id"
+              placeholder="انتخاب از پیمانکاران دارای قرارداد فعال"
+              :invalid="!!errors.contractor_id"
+              @change="clearFieldError('contractor_id')"
+              class="w-full"
+              filter
+              show-clear
+          />
+          <small v-if="errors.contractor_id" class="error-text">{{ errors.contractor_id[0] }}</small>
+          <small v-else-if="!contractors.length" class="helper-text">برای این آیتم WBS پیمانکار دارای قرارداد فعال پیدا نشد.</small>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="target_quantity" class="required">مقدار کل مورد انتظار</label>
+          <InputNumber
+              id="target_quantity"
+              v-model="form.target_quantity"
+              placeholder="مثلاً 2000"
+              :min="0.001"
+              :max-fraction-digits="3"
+              :invalid="!!errors.target_quantity"
+              @input="clearFieldError('target_quantity')"
+              class="w-full"
+          />
+          <small v-if="errors.target_quantity" class="error-text">{{ errors.target_quantity[0] }}</small>
+          <small v-else class="helper-text">واحد: {{ wbsUnit || 'واحد WBS' }}. پیشرفت روزانه از این مقدار محاسبه می‌شود.</small>
+        </div>
+        <div class="form-field" v-if="selectedContractor">
+          <label>قرارداد فعال</label>
+          <InputText :model-value="selectedContractor.contract_title" readonly class="w-full" />
+          <small class="helper-text" v-if="selectedContractor.contracted_quantity">
+            مقدار درج‌شده در قرارداد: {{ selectedContractor.contracted_quantity }} {{ wbsUnit }}
+          </small>
         </div>
       </div>
 
@@ -237,6 +264,10 @@ const props = defineProps({
   taskId: {
     type: [Number, String],
     default: null
+  },
+  wbsUnit: {
+    type: String,
+    default: ''
   }
 })
 
@@ -249,6 +280,7 @@ const loading = ref(false)
 const errors = ref({})
 const serverError = ref('')
 const users = ref([])
+const contractors = ref([])
 
 const priorityOptions = [
   { label: 'کم', value: 'low' },
@@ -260,7 +292,7 @@ const priorityOptions = [
 const statusOptions = [
   { label: 'در انتظار', value: 'pending' },
   { label: 'در حال انجام', value: 'in_progress' },
-  { label: 'تکمیل شده', value: 'completed' },
+  { label: 'تکمیل شده', value: 'completed', disabled: true },
   { label: 'مسدود', value: 'blocked' }
 ]
 
@@ -268,17 +300,19 @@ const defaultForm = () => ({
   title: '',
   description: '',
   assigned_to: null,
+  contractor_id: null,
+  target_quantity: null,
   start_date: null,
   due_date: null,
   priority: 'medium',
   status: 'pending',
-  progress_percent: 0,
   estimated_hours: null,
   actual_hours: null,
   notes: ''
 })
 
 const form = reactive(defaultForm())
+const selectedContractor = computed(() => contractors.value.find(item => item.id === form.contractor_id) || null)
 
 // Computed
 const localVisible = computed({
@@ -297,13 +331,23 @@ const loadUsers = async () => {
   }
 }
 
+const loadContractors = async () => {
+  try {
+    const response = await wbsService.getTaskContractors(props.wbsItemId)
+    contractors.value = response.data.data || []
+  } catch (error) {
+    contractors.value = []
+    console.error('Error loading eligible contractors:', error)
+  }
+}
+
 const loadTask = async () => {
   if (!props.taskId || !props.wbsItemId) return
 
   try {
     loading.value = true
     // اگر سرویس متد جداگانه برای getTask داره استفاده کن
-    const response = await wbsService.getTasks(props.wbsItemId,props.taskId)
+    const response = await wbsService.getTask(props.wbsItemId, props.taskId)
     // یا اگر getTasks همون کار رو میکنه
     const data = response.data.data || response.data
 
@@ -314,11 +358,12 @@ const loadTask = async () => {
       title: taskData.title || '',
       description: taskData.description || '',
       assigned_to: taskData.assigned_to || null,
+      contractor_id: taskData.contractor_id || null,
+      target_quantity: taskData.target_quantity === null ? null : Number(taskData.target_quantity),
       start_date: taskData.start_date ? new Date(taskData.start_date) : null,
       due_date: taskData.due_date ? new Date(taskData.due_date) : null,
       priority: taskData.priority || 'medium',
       status: taskData.status || 'pending',
-      progress_percent: taskData.progress_percent || 0,
       estimated_hours: taskData.estimated_hours || null,
       actual_hours: taskData.actual_hours || null,
       notes: taskData.notes || ''
@@ -340,11 +385,12 @@ const submit = async () => {
       title: form.title,
       description: form.description || null,
       assigned_to: form.assigned_to || null,
+      contractor_id: form.contractor_id || null,
+      target_quantity: form.target_quantity,
       start_date: form.start_date,
       due_date: form.due_date,
       priority: form.priority,
       status: form.status,
-      progress_percent: form.progress_percent || 0,
       estimated_hours: form.estimated_hours || null,
       actual_hours: form.actual_hours || null,
       notes: form.notes || null
@@ -428,6 +474,7 @@ watch(() => props.visible, (newVal) => {
     errors.value = {}
     serverError.value = ''
     loadUsers()
+    loadContractors()
 
     if (props.taskId) {
       loadTask()

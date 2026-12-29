@@ -20,6 +20,93 @@ export const menuItems = [
         badge: null,
     },
 
+
+    // ═══════ کنترل پروژه عمرانی ═══════
+
+    {
+        key: 'projects',
+        label: 'کنترل پروژه عمرانی',
+        icon: Building2,
+        access: 'projects.read',
+        children: [
+            {
+                key: 'projects-list',
+                label: 'پروژه‌ها',
+                to: '/projects',
+                access: 'projects.read',
+                icon: FolderKanban,
+            },
+            {
+                key: 'contracts',
+                label: 'قراردادها',
+                to: '/contracts',
+                access: 'contracts.read',
+                icon: Handshake,
+            },
+            {
+                key: 'contractors',
+                label: 'پیمانکاران',
+                to: '/contractors',
+                access: 'contractors.read',
+                icon: UsersRound,
+            },
+            {
+                key: 'warehouse',
+                label: 'انبار',
+                icon: Warehouse,
+                access: 'warehouse.read',
+                children: [
+                    {
+                        key: 'inventory',
+                        label: 'لیست کالاها',
+                        to: '/inventory',
+                        access: 'Material.read',
+                        icon: Package,
+                    },
+                    {
+                        key: 'categories',
+                        label: 'دسته‌بندی کالاها',
+                        to: '/inventory/categories',
+                        access: 'categories.read',
+                        icon: FolderTree,
+                    },
+                    {
+                        key: 'transactions',
+                        label: 'تراکنش‌ها',
+                        to: '/inventory/transactions',
+                        access: 'transactions.read',
+                        icon: ArrowLeftRight,
+                    },
+                    {
+                        key: 'stock-report',
+                        label: 'گزارش موجودی',
+                        to: '/inventory/stock',
+                        access: 'stock.view',
+                        icon: BarChart3,
+                    },
+                    {
+                        key: 'low-stock',
+                        label: 'موجودی کم',
+                        to: '/inventory/low-stock',
+                        access: 'low-stock.view',
+                        icon: AlertTriangle,
+                        badge: 3,
+                        badgeColor: 'red',
+                    },
+                    {
+                        key: 'consumption',
+                        label: 'گزارش مصرف',
+                        to: '/inventory/consumption',
+                        access: 'consumption.view',
+                        icon: TrendingDown,
+                    },
+                ],
+            },
+        ],
+    },
+
+
+
     // ═══════ تنظیمات سیستم ═══════
     {
         key: 'system',
@@ -90,87 +177,6 @@ export const menuItems = [
             },
         ],
     },
-
-
-
-
-    // ═══════ کنترل پروژه عمرانی ═══════
-
-    {
-        key: 'projects',
-        label: 'کنترل پروژه عمرانی',
-        icon: Building2,
-        access: 'projects.read',
-        children: [
-            {
-                key: 'projects-list',
-                label: 'پروژه‌ها',
-                to: '/projects',
-                access: 'projects.read',
-                icon: FolderKanban,
-            },
-            {
-                key: 'contracts',
-                label: 'قراردادها',
-                to: '/contracts',
-                access: 'contracts.read',
-                icon: Handshake,
-            },
-            {
-                key: 'warehouse',
-                label: 'انبار',
-                icon: Warehouse,
-                access: 'warehouse.read',
-                children: [
-                    {
-                        key: 'inventory',
-                        label: 'لیست کالاها',
-                        to: '/inventory',
-                        access: 'Material.read',
-                        icon: Package,
-                    },
-                    {
-                        key: 'categories',
-                        label: 'دسته‌بندی کالاها',
-                        to: '/inventory/categories',
-                        access: 'categories.read',
-                        icon: FolderTree,
-                    },
-                    {
-                        key: 'transactions',
-                        label: 'تراکنش‌ها',
-                        to: '/inventory/transactions',
-                        access: 'transactions.read',
-                        icon: ArrowLeftRight,
-                    },
-                    {
-                        key: 'stock-report',
-                        label: 'گزارش موجودی',
-                        to: '/inventory/stock',
-                        access: 'stock.view',
-                        icon: BarChart3,
-                    },
-                    {
-                        key: 'low-stock',
-                        label: 'موجودی کم',
-                        to: '/inventory/low-stock',
-                        access: 'low-stock.view',
-                        icon: AlertTriangle,
-                        badge: 3,
-                        badgeColor: 'red',
-                    },
-                    {
-                        key: 'consumption',
-                        label: 'گزارش مصرف',
-                        to: '/inventory/consumption',
-                        access: 'consumption.view',
-                        icon: TrendingDown,
-                    },
-                ],
-            },
-        ],
-    },
-
 
 
 
